@@ -1669,6 +1669,31 @@ namespace CategoryExample
 
 open Category
 
+def DNat := (Discrete Nat)
+
+
+-- def SumIndexedFunctors
+--   (T : Category)
+--   (F : DNat ⥤ (T ∶ T))
+--   (Γ : (DNat ∶ (T ∶ T)) ⥤ (T ∶ T))
+--   -- (h : IsColimit DNat (T ∶ T) Γ )
+--   : (T ⥤ T)
+--   :=
+--   Γ.obj F
+
+-- def TestInclusion
+--   (T : Category)
+--   (F : DNat ⥤ (T ∶ T))
+--   (Γ : (DNat ∶ (T ∶ T)) ⥤ (T ∶ T))
+--   (h : IsColimit DNat (T ∶ T) Γ )
+--   (i : Nat)
+-- :
+--   Transformation (F.obj i) (Γ.obj F)
+-- :=
+--   (h.uni F).mor
+
+
+
 structure NaturalFamily (T : Category) where
   F : Nat → (End T).Obj
   f : (i : Nat) → (End T).Mor (F i) (F (i + 1))
