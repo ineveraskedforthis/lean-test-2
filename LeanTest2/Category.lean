@@ -23,6 +23,8 @@ structure Category.{U_OBJECT, U_MORPHISM} : Type max (U_OBJECT + 1) (U_MORPHISM 
   compose_identity_right (a : Obj) (b : Obj) (h : Mor a b) : compose h (compose_identity b) = h
   compose_assoc {a b c d : Obj} (h₁ : Mor a b) (h₂ : Mor b c) (h₃ : Mor c d) : compose (compose h₁ h₂) h₃ = compose h₁ (compose h₂ h₃)
 
+
+
 -- attribute [simp] Category.compose_assoc
 attribute [simp] Category.compose_identity_left
 attribute [simp] Category.compose_identity_right
@@ -177,6 +179,8 @@ def TransformationCompose
   data x := B.compose (τ.data x) (μ.data x)
   naturality (f) := by rw [←B.compose_assoc, τ.naturality, B.compose_assoc, μ.naturality, ←B.compose_assoc]
 
+
+
 theorem TransformationCompose.apply
   {A : Category.{u, v}}
   {B : Category.{u', v'}}
@@ -209,6 +213,16 @@ by
 def TransformationIdentity (F : Functor A B) : Transformation F F where
   data x := B.compose_identity (F x)
   naturality := by simp
+
+structure NaturalEquivalence
+  {A : Category.{u, v}}
+  {B : Category.{u', v'}}
+  (F G: Functor A B)
+where
+  forward : Transformation F G
+  backward : Transformation G F
+  forward_backward : TransformationCompose forward backward = TransformationIdentity F
+  backward_forward : TransformationCompose backward forward = TransformationIdentity G
 
 @[simp]
 theorem FunctorActionOnTransformation.identity
@@ -413,8 +427,6 @@ structure Category2' : Type max max (u + 2) (v + 2) (w+1) where
 
   whisker_arg_to_hcomp {a b c : C.Obj} (H : C.Mor a b) {Q W : C.Mor b c} (τ : Cell Q W) : whisker_arg H τ = hcomp (cell_id H) τ
   whisker_apply_to_hcomp   {a b c : C.Obj} {Q W : C.Mor a b} (τ : Cell Q W)  (H : C.Mor b c) : whisker_apply τ H = hcomp τ (cell_id H)
-
-
 
 
 structure Category2.{OBJ, MOR, CELL} : Type max max (OBJ + 2) (MOR + 2) (CELL + 1) where
@@ -878,7 +890,7 @@ def Hom2.{A_OBJ, A_MOR, B_OBJ, B_MOR}
   cell_vcomp := by intros; simp[FunctorPostComposition, Cat2]; catsimp;
 
 
-def TupleCategory (S : Category.{u, v}) (T : Category.{u', v'}) : Category := {
+abbrev TupleCategory (S : Category.{u, v}) (T : Category.{u', v'}) : Category := {
   Obj := S.Obj × T.Obj
   Mor a b := (S.Mor a.fst b.fst) × (T.Mor a.snd b.snd)
   compose f g := ⟨ S.compose f.fst g.fst, T.compose f.snd g.snd ⟩
@@ -897,6 +909,221 @@ def OpCategory (S : Category) : Category := {
   compose_identity_right :=by simp
   compose_assoc := by simp[Category.compose_assoc]
 }
+
+abbrev TupleFunctorArg1 {S : Category} {T: Category} {Q: Category}  (s : S.Obj) (F : Functor (TupleCategory S T) Q): Functor T Q := {
+  obj t := F.obj ⟨ s, t ⟩
+  mor f := F.mor ⟨ S.compose_identity s, f ⟩
+  mor_compose := by
+    intros t₁ t₂ f t₃ g
+    rcases F with ⟨ F_obj, F_mor, F_compose, F_id ⟩
+    conv => lhs; rw[←S.compose_identity_left s s (S.compose_identity s)]
+    dsimp
+    have F_mor_f_g := @F_compose  ⟨ s, t₁ ⟩ ⟨ s, t₂ ⟩ ⟨ S.compose_identity s, f ⟩  ⟨ s, t₃ ⟩  ⟨ S.compose_identity s, g⟩
+    dsimp [TupleCategory] at F_mor_f_g
+    apply F_mor_f_g
+  mor_identity := by
+    intros t
+    generalize hf : (S.compose_identity s, T.compose_identity t ) = f
+    let one_st := (TupleCategory S T).compose_identity (s, t)
+    have f_is_one : f = one_st := by symm; apply hf
+    rw [f_is_one]
+    dsimp [one_st]
+    exact F.mor_identity
+}
+
+abbrev TupleFunctorArgMor1 {S : Category} {T: Category} {Q: Category}
+  (s s' : S.Obj) (f : S.Mor s s') (F : Functor (TupleCategory S T) Q)
+:
+  Transformation (TupleFunctorArg1 s F) (TupleFunctorArg1 s' F)
+:= {
+  data t := F.mor (f, T.compose_identity t)
+  naturality := by
+    dsimp [TupleCategory] at F
+    rcases F with ⟨ F_obj, F_mor, F_comp, F_id ⟩
+    dsimp [TupleFunctorArg1]
+    intro t₁ t₂ h
+    rw [←F_comp, ←F_comp]
+    simp
+}
+
+def  TupleSwitch (S : Category) (T : Category) : Functor (TupleCategory S T) (TupleCategory T S) := {
+  obj pair := ⟨ pair.snd, pair.fst ⟩
+  mor pair := ⟨ pair.snd, pair.fst ⟩
+  mor_compose := rfl
+  mor_identity := rfl
+}
+
+
+abbrev TupleFunctorSwitchArg
+  {S : Category} {T: Category} {Q: Category}
+  (F : Functor (TupleCategory S T) Q)
+: Functor (TupleCategory T S) Q
+:=
+  FunctorCompose (TupleSwitch T S) F
+
+abbrev TupleFunctorArg2 {S : Category} {T: Category} {Q: Category}  (t : T.Obj) (F : Functor (TupleCategory S T) Q)
+: Functor S Q
+  := TupleFunctorArg1 t (FunctorCompose (TupleSwitch T S) F )
+
+def TupleFunctorDecomposeLeft {S : Category} {T: Category} {Q: Category}
+  (F : Functor (TupleCategory S T) Q)
+  :
+  Functor S (FunctorCategory T Q)
+:= {
+  obj s := TupleFunctorArg1 s F
+  mor f := TupleFunctorArgMor1 _ _ f F
+  mor_compose := by
+    intros s₁ s₂ h s₃ k
+    dsimp only [TupleFunctorArgMor1, TransformationCompose]
+    apply Transformation.ext
+    funext t
+    dsimp only [Transformation.data]
+    rw [←F.mor_compose]
+    simp
+  mor_identity := by
+    intro s
+    simp
+    funext t
+    apply F.mor_identity
+}
+
+def TupleFunctorRebuild {S : Category} {T: Category} {Q: Category}
+  (F : Functor S (FunctorCategory T Q))
+  :
+  Functor (TupleCategory S T) Q
+:= {
+  obj st := (F.obj st.fst).obj st.snd
+  mor{p₁ p₂} f := Q.compose ((F.mor f.fst).data p₁.snd) ((F.obj p₂.fst).mor f.snd)
+  mor_compose := by
+    intro ⟨s₁, t₁⟩
+    intro ⟨ s₂, t₂ ⟩
+    intro ⟨ h₁, k₁ ⟩
+    intro ⟨ s₃, t₃ ⟩
+    intro ⟨ h₂, k₂ ⟩
+    dsimp
+    simp [Functor.mor_compose, ←TransformationCompose.apply, Q.compose_assoc]
+    congr 1
+    repeat rw [← Q.compose_assoc]
+    congr 1
+    exact Eq.symm ((F ↻ h₂).naturality k₁)
+  mor_identity := by
+    intro ⟨ s, t ⟩
+    simp
+}
+
+abbrev TupleFunctorDecomposeRight {S : Category} {T: Category} {Q: Category}
+  (F : Functor (TupleCategory S T) Q)
+  :
+  Functor T (FunctorCategory S Q)
+:=
+  TupleFunctorDecomposeLeft (TupleFunctorSwitchArg F)
+
+-- @[simp, reducible]
+abbrev TupleApply1 {W : Category} {S : Category}
+(G : Functor W S) (T: Category) : (Functor (TupleCategory W T) (TupleCategory S T)) := {
+  obj pair := ⟨ G.obj pair.fst, pair.snd ⟩
+  mor pair := ⟨ G.mor pair.fst, pair.snd ⟩
+  mor_compose := by
+    intro ⟨ w1, s1 ⟩
+    intro ⟨ w2, s2 ⟩
+    intro ⟨ h1, f1 ⟩
+    intro ⟨ w3, s3 ⟩
+    intro ⟨ h2, f2 ⟩
+    rcases G with ⟨ G_obj, G_mor, G_compose, G_identity  ⟩
+    dsimp [TupleCategory]
+    congr
+    apply G_compose
+  mor_identity := by simp [TupleCategory]
+}
+
+-- @[simp, reducible]
+abbrev TupleApply2
+  {W : Category} (S : Category) {T: Category}
+  (G : Functor W T) : (Functor (TupleCategory S W) (TupleCategory S T))
+:=
+  FunctorCompose (FunctorCompose (TupleSwitch S W) (TupleApply1 G S )) (TupleSwitch T S)
+
+-- @[simp, reducible]
+abbrev TupleCompose1 {W : Category} {S : Category} {T: Category} {Q : Category}
+  (F : Functor W S) (G : Functor (TupleCategory S T) Q) : Functor (TupleCategory W T) Q
+:=
+  FunctorCompose (TupleApply1 F T) G
+
+-- @[simp, reducible]
+abbrev TupleCompose2 {W : Category} {S : Category} {T: Category} {Q : Category}
+  (F : Functor W T) (G : Functor (TupleCategory S T) Q) : Functor (TupleCategory S W) Q
+:=
+  FunctorCompose (TupleApply2 S F) G
+
+abbrev TupleAssoc (A : Category) (B : Category) (C: Category)
+: Functor (TupleCategory A (TupleCategory B C)) (TupleCategory (TupleCategory A B) C) := {
+  obj triple := ⟨ ⟨ triple.fst, triple.snd.fst⟩, triple.snd.snd  ⟩
+  mor  triple := ⟨ ⟨ triple.fst, triple.snd.fst⟩, triple.snd.snd  ⟩
+  mor_compose := rfl
+  mor_identity := rfl
+}
+
+def TripleFunctorApply2
+  {A : Category} {B : Category} {C : Category} {D : Category}
+  (b : B.Obj)
+  (F : Functor (TupleCategory A (TupleCategory B C)) D)
+  : Functor (TupleCategory A C) D
+  := {
+    obj tuple := F.obj ⟨ tuple.fst, ⟨ b, tuple.snd ⟩  ⟩
+    mor tuple := F.mor ⟨ tuple.fst, ⟨ B.compose_identity b, tuple.snd ⟩  ⟩
+    mor_compose := by
+      intro ⟨ a, c ⟩
+      intro ⟨ a', c' ⟩
+      intro ⟨ h, f ⟩
+      intro ⟨ a'', c'' ⟩
+      intro ⟨ h', f' ⟩
+      rcases F with ⟨ F_obj, F_mor, F_compose, F_id ⟩
+      dsimp [ TupleCategory]
+      conv => lhs; rw [←B.compose_identity_left b b (B.compose_identity b)]
+      dsimp [TupleCategory] at F_compose
+      have F_compose_here := @F_compose (a, b, c) (a', b, c') (h, (B.compose_identity b), f) (a'', b, c'') (h', (B.compose_identity b), f')
+      apply F_compose_here
+    mor_identity := by
+      intro ⟨ a, c ⟩
+      dsimp [TupleCategory]
+      apply F.mor_identity
+  }
+
+def TripleTransformationApply2
+  {A : Category} {B : Category} {C : Category} {D : Category}
+  (b : B.Obj)
+  (F : Functor (TupleCategory A (TupleCategory B C)) D)
+  (G : Functor (TupleCategory A (TupleCategory B C)) D)
+  (τ : Transformation F G)
+  : Transformation (TripleFunctorApply2 b F) (TripleFunctorApply2 b G)
+  := {
+    data x :=  τ.data (x.fst, b, x.snd)
+    naturality := by
+      intro ⟨a₁, c₁⟩
+      intro ⟨a₂, c₂ ⟩
+      intro ⟨h, f⟩
+      -- dsimp [TripleFunctorApply2]
+      let q : (TupleCategory A (TupleCategory B C)).Obj := (a₁, b, c₁)
+      let w : (TupleCategory A (TupleCategory B C)).Obj := (a₂, b, c₂)
+      let q_to_w : (TupleCategory A (TupleCategory B C)).Mor q w := (h, (B.compose_identity b), f)
+      have naturality := τ.naturality q_to_w
+      apply naturality
+  }
+
+
+structure MonoidalCategory.{U_OBJECT, U_MORPHISM} : Type max (U_OBJECT + 1) (U_MORPHISM + 1) where
+  C : Category.{U_OBJECT, U_MORPHISM}
+  Tensor : Functor (TupleCategory C C) C
+  Unit : C.Obj
+  Associator : NaturalEquivalence
+    (FunctorCompose (TupleAssoc C C C) (TupleCompose1 Tensor Tensor) )
+    ((TupleCompose2 Tensor Tensor) )
+  left_unitor : NaturalEquivalence (TupleFunctorArg1 Unit Tensor) (IdentityFunctor C)
+  right_unitor : NaturalEquivalence (TupleFunctorArg2 Unit Tensor) (IdentityFunctor C)
+  -- triangle :
+  --   TransformationCompose
+  --     (TripleTransformationApply2 Unit _ _ Associator.forward)
+  --     (FunctorActionOnTransformation left_unitor.forward (TupleFunctorDecomposeRight Tensor))
 
 -- def TupleCategory2 (S : Category2.{u, v, w}) (T : Category2.{u', v', w'}) : Category2 := {
 --   C := TupleCategory S.C T.C
