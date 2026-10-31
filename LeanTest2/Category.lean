@@ -1044,7 +1044,7 @@ abbrev TupleApply2
   FunctorCompose (FunctorCompose (TupleSwitch S W) (TupleApply1 G S )) (TupleSwitch T S)
 
 -- @[simp, reducible]
-abbrev TupleCompose1 {W : Category} {S : Category} {T: Category} {Q : Category}
+abbrev  TupleCompose1 {W : Category} {S : Category} {T: Category} {Q : Category}
   (F : Functor W S) (G : Functor (TupleCategory S T) Q) : Functor (TupleCategory W T) Q
 :=
   FunctorCompose (TupleApply1 F T) G
@@ -1120,10 +1120,68 @@ structure MonoidalCategory.{U_OBJECT, U_MORPHISM} : Type max (U_OBJECT + 1) (U_M
     ((TupleCompose2 Tensor Tensor) )
   left_unitor : NaturalEquivalence (TupleFunctorArg1 Unit Tensor) (IdentityFunctor C)
   right_unitor : NaturalEquivalence (TupleFunctorArg2 Unit Tensor) (IdentityFunctor C)
-  -- triangle :
-  --   TransformationCompose
-  --     (TripleTransformationApply2 Unit _ _ Associator.forward)
-  --     (FunctorActionOnTransformation left_unitor.forward (TupleFunctorDecomposeRight Tensor))
+
+  triangle_assoc (a c : C.Obj)
+    : C.Mor (Tensor.obj (Tensor.obj (a, Unit), c)) (Tensor.obj (a, Tensor.obj (Unit, c)))
+    := (Associator.forward.data (a, Unit, c))
+
+  triangle_left (x y : C.Obj) :
+    C.Mor (Tensor.obj (x, Tensor.obj (Unit, y))) (Tensor.obj (x, y))
+    :=
+    (Tensor.mor (C.compose_identity x, left_unitor.forward.data y))
+
+  triangle_right (x y : C.Obj) :
+    C.Mor (Tensor.obj (Tensor.obj (x, Unit), y)) (Tensor.obj (x, y))
+    := Tensor.mor (right_unitor.forward.data x, C.compose_identity y)
+
+  triangle (x y : C.Obj) : C.compose (triangle_assoc x y) (triangle_left x y) = (triangle_right x y)
+
+  pentagon__12_3_4to_12__34_ (w x y z : C.Obj)
+    : C.Mor
+      (Tensor.obj (Tensor.obj ((Tensor.obj (w, x)), y), z))
+      (Tensor.obj ((Tensor.obj (w, x)), Tensor.obj (y, z)))
+    :=
+      Associator.forward.data (Tensor.obj (w, x), y, z)
+  pentagon__12_3_4to_1_23__4 (w x y z : C.Obj)
+    : C.Mor
+      (Tensor.obj (Tensor.obj ((Tensor.obj (w, x)), y), z))
+      (Tensor.obj ((Tensor.obj (w, Tensor.obj (x, y))), z))
+    :=
+      Tensor.mor (Associator.forward.data (w, x, y), C.compose_identity z)
+  pentagon_12__34_to1_2_34__ (w x y z : C.Obj)
+    : C.Mor
+      (Tensor.obj ((Tensor.obj (w, x)), Tensor.obj (y, z)))
+      (Tensor.obj (w, Tensor.obj (x, Tensor.obj (y, z))))
+    :=
+      Associator.forward.data (w, x, Tensor.obj (y, z))
+  pentagon_1_23__4to1__23_4_ (w x y z : C.Obj)
+    : C.Mor
+      (Tensor.obj ((Tensor.obj (w, Tensor.obj (x, y))), z))
+      (Tensor.obj (w, Tensor.obj (Tensor.obj (x, y), z)))
+  pentagon1__23_4_to1_2_34__ (w x y z : C.Obj)
+    : C.Mor
+      (Tensor.obj (w, Tensor.obj (Tensor.obj (x, y), z)))
+      (Tensor.obj (w, Tensor.obj (x, Tensor.obj (y, z))))
+    :=
+      Tensor.mor (C.compose_identity w, Associator.forward.data (x, y, z))
+
+  pentagon (w x y z : C.Obj) :
+    C.compose
+      (pentagon__12_3_4to_12__34_ w x y z)
+      (pentagon_12__34_to1_2_34__ w x y z)
+    =
+    C.compose
+      (
+        C.compose
+          (pentagon__12_3_4to_1_23__4 w x y z)
+          (pentagon_1_23__4to1__23_4_ w x y z)
+      )
+        (pentagon1__23_4_to1_2_34__ w x y z)
+
+
+
+
+
 
 -- def TupleCategory2 (S : Category2.{u, v, w}) (T : Category2.{u', v', w'}) : Category2 := {
 --   C := TupleCategory S.C T.C
