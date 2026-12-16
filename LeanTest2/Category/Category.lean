@@ -1,4 +1,4 @@
-import LeanTest2.Algebra
+-- import LeanTest2.Algebra
 
 namespace Category
 
@@ -1256,15 +1256,8 @@ theorem InitialObject.compose {T : Category} {a b c: T.Obj} (A : IsInitialObject
   T.compose (A.mor b) f = A.mor c := by
   induction A <;> simp_all
 
-structure AdditiveCategory (T : Category) where
-  add (x y : T.Obj) : algebra.AbelianGroup (T.Mor x y)
-
-  add_compose (f h : T.Mor x y) (t : T.Mor y z) : T.compose (f ⊹ h) t = (T.compose f t) ⊹ (T.compose h t)
-  compose_add (f : T.Mor x y) (h t : T.Mor y z) : T.compose f (h ⊹ t) = (T.compose f h) ⊹ (T.compose f t)
-
 @[reducible]
 def End (C : Category) := FunctorCategory C C
-
 
 @[reducible]
 def ConstantFunctor (A B :Category) (i : B.Obj) : Functor A B where
