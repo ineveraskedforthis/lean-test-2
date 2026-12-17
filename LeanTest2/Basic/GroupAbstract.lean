@@ -1,5 +1,7 @@
 import LeanTest2.Basic.GroupRaw
 import LeanTest2.Basic.Bijection
+import LeanTest2.Basic.MonoidRaw
+import LeanTest2.Basic.MonoidAbstract
 
 namespace Algebra
 
@@ -43,28 +45,53 @@ structure GroupAbstractIsomorphism (A B : GroupAbstract) where
   forward_backward x : forward.compute (backward.compute x) = x
   backward_forward x : backward.compute (forward.compute x) = x
 
-theorem GroupAbstract.identity_unique {A : GroupAbstract} (candidate : A.G) (a : A.G) (h : A.op candidate a = a) : candidate = A.identity := by
+theorem GroupAbstract.identity_unique_left
+  {A : GroupAbstract}
+  (candidate : A.G)
+  (a : A.G)
+  (h : A.op candidate a = a)
+:
+  candidate = A.identity
+:= by
   rw [←A.right_identity candidate, ←A.right_inverse a, ←A.assoc, h]
 
-theorem GroupAbstract.op_right {A : GroupAbstract} (a b c : A.G) (h : A.op a c = A.op b c) : a = b := by
+theorem GroupAbstract.identity_unique_right
+  {A : GroupAbstract}
+  (candidate : A.G)
+  (a : A.G)
+  (h : A.op a candidate = a)
+:
+  candidate = A.identity
+:= by
+  rw [←A.left_identity candidate, ←A.left_inverse a, A.assoc, h]
+
+theorem GroupAbstract.cancel_right {A : GroupAbstract} (a b c : A.G) (h : A.op a c = A.op b c) : a = b := by
   apply Bijection.cancel _ _ (GroupAbstract.op_right_bijection A c) _
   assumption
-theorem GroupAbstract.op_left {A : GroupAbstract} (a b c : A.G) (h : A.op c a = A.op c b) : a = b := by
+theorem GroupAbstract.cancel_left {A : GroupAbstract} (a b c : A.G) (h : A.op c a = A.op c b) : a = b := by
   apply Bijection.cancel _ _ (GroupAbstract.op_left_bijection A c) _
   assumption
 
+theorem GroupAbstract.append_right {A : GroupAbstract} (a b c : A.G) (h : a = b) : A.op a c = A.op b c := by
+  congr
+theorem GroupAbstract.append_left {A : GroupAbstract} (a b c : A.G) (h : a = b) : A.op c a = A.op c b := by
+  congr
+
 theorem GroupAbstract.inverse_right_unique (A : GroupAbstract) (a : A.G) (candidate : A.G) (h : A.op a candidate = A.identity) : candidate = A.inverse a := by
-  apply GroupAbstract.op_left _ _ (a)
+  apply GroupAbstract.cancel_left _ _ (a)
   simp [h]
 
 
 theorem GroupAbstractMorphism.forward_identity {A B : GroupAbstract} (f : GroupAbstractMorphism A B) : f.compute A.identity = B.identity := by
-  apply GroupAbstract.identity_unique _ (f.compute A.identity)
+  apply GroupAbstract.identity_unique_left _ (f.compute A.identity)
   rw [←f.homo, A.left_identity]
 
 theorem GroupAbstractMorphism.forward_inverse {A B : GroupAbstract} (f : GroupAbstractMorphism A B) (a : A.G) : f.compute (A.inverse a) = B.inverse (f.compute a) := by
   apply GroupAbstract.inverse_right_unique
   rw [←f.homo]
   simp [GroupAbstractMorphism.forward_identity]
+
+class Abelian (G : GroupAbstract) where
+  commute (a b : G.G) : G.op a b = G.op b a
 
 end Algebra
