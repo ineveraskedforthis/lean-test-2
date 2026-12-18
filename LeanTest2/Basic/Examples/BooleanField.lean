@@ -37,6 +37,7 @@ def BooleanField : Field := {
   commute := {
     mul_commute a b := by exact Bool.and_comm a b
   }
+  zero_ne_one := by exact Bool.false_ne_true
 }
 
 end Example

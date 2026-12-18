@@ -1,3 +1,21 @@
+theorem binary_append_right
+  (G : Type u)
+  (op : G → G → G)
+  (x y a: G)
+  (h : x = y)
+:
+  op x a = op y a
+:= by congr
+
+theorem binary_append_left
+  (G : Type u)
+  (op : G → G → G)
+  (x y a: G)
+  (h : x = y)
+:
+  op a x = op a y
+:= by congr
+
 theorem right_identity_eq_left_identity
   (G : Type u)
   (op : G → G → G)
