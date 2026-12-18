@@ -31,6 +31,12 @@ def BooleanField : Field := {
   right_mul_inverse g h := by
     rw [Bool.and_true]
     exact eq_true_of_ne_false h
+  assoc := {
+    mul_assoc a b c := by exact Bool.and_assoc a b c
+  }
+  commute := {
+    mul_commute a b := by exact Bool.and_comm a b
+  }
 }
 
 end Example

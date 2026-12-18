@@ -23,6 +23,12 @@ def RationalField : Field := {
   mul_inverse x h := Rat.inv x
   left_mul_inverse := by apply Rat.inv_mul_cancel
   right_mul_inverse := by apply Rat.mul_inv_cancel
+  assoc := {
+    mul_assoc a b c := by apply Rat.mul_assoc
+  }
+  commute  := {
+    mul_commute a b := by apply Rat.mul_comm
+  }
 }
 
 
