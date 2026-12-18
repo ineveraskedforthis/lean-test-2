@@ -94,4 +94,52 @@ theorem GroupAbstractMorphism.forward_inverse {A B : GroupAbstract} (f : GroupAb
 class Abelian (G : GroupAbstract) where
   commute (a b : G.G) : G.op a b = G.op b a
 
+
+abbrev SubgroupEquivalence
+  (M : GroupAbstract)
+  (N : GroupAbstract)
+  (i : GroupAbstractMorphism M N)
+:
+  N.G → N.G → Prop
+:=
+  fun x y => ∃ m, N.op x (i.compute m) = y
+
+theorem SubgroupEquivalence.is_eqv
+  (M : GroupAbstract)
+  (N : GroupAbstract)
+  (i : GroupAbstractMorphism M N)
+:
+  Equivalence (SubgroupEquivalence M N i)
+where
+  refl x := by
+    exists M.identity
+    rw [i.forward_identity]
+    exact N.right_identity x
+  symm h := by
+    rcases h with ⟨ m, h ⟩
+    exists M.inverse m
+    rw [GroupAbstractMorphism.forward_inverse]
+    generalize q_def : i.compute m = q at *
+    apply GroupAbstract.cancel_right _ _ q
+    rw [N.assoc, N.left_inverse, N.right_identity]
+    symm
+    apply h
+  trans h1 h2 := by
+    rcases h1 with ⟨ m1, d1 ⟩
+    rcases h2 with ⟨ m2, d2 ⟩
+    exists M.op m1 m2
+    rw [i.homo, ←N.assoc, d1, d2]
+
+def SubgroupSetoid
+  (M : GroupAbstract)
+  (N : GroupAbstract)
+  (i : GroupAbstractMorphism M N)
+  -- (inj : RightModuleMorphismInjective i)
+:
+  Setoid N.G
+:= {
+  r x y := SubgroupEquivalence M N i x y
+  iseqv := SubgroupEquivalence.is_eqv M N i
+}
+
 end Algebra

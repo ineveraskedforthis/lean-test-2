@@ -170,6 +170,8 @@ theorem RingMorphism.map_ne_zero
   rw [RingMorphism.map_zero]
   assumption
 
+-- Definitions of modules and their morphisms
+
 structure RightModule.{u} (R : Ring.{v}) where
   group : GroupAbstract.{u}
   ab : Abelian group
@@ -178,13 +180,35 @@ structure RightModule.{u} (R : Ring.{v}) where
   left_linear x y z : action (group.op x y) z = group.op (action x z) (action y z)
   right_linear x y z : action x (R.add y z) = group.op (action x y) (action x z)
 
-structure RingModuleMorphism
+structure RightModuleMorphism
   {R : Ring.{v}}
   (M : RightModule.{u} R)
-  (N : RightModule.{u} R)
+  (N : RightModule.{t} R)
 where
   group : GroupAbstractMorphism M.group N.group
   action_homo x y : group.compute (M.action x y) = N.action (group.compute x) y
+
+class RightModuleMorphismInjective (f : RightModuleMorphism M N) where
+  cancel x y (h : f.group.compute x = f.group.compute y) : x = y
+
+structure LeftModule.{u} (R : Ring.{v}) where
+  group : GroupAbstract.{u}
+  ab : Abelian group
+  action : R.G → group.G → group.G
+  assoc x y z : action x (action y z) = action (R.mul x y) z
+  left_linear x y z : action x (group.op y z) = group.op (action x y) (action x z)
+  right_linear x y z : action (R.add x y) z = group.op (action x z) (action y z)
+
+structure LeftModuleMorphism
+  {R : Ring.{v}}
+  (M : RightModule.{u} R)
+  (N : RightModule.{t} R)
+where
+  group : GroupAbstractMorphism M.group N.group
+  action_homo x y : group.compute (M.action x y) = N.action (group.compute x) y
+
+class LeftModuleMorphismInjective (f : RightModuleMorphism M N) where
+  cancel x y (h : f.group.compute x = f.group.compute y) : x = y
 
 abbrev RingModule (R : Ring) [assoc : AssociativeRng R.toRng] : RightModule R := {
   group := RngToAddGroup R.toRng
@@ -204,7 +228,7 @@ def Ring.right_mul_action
   [comm : CommutativeRng R.toRng]
   (a : R.G)
 :
-  RingModuleMorphism (RingModule R) (RingModule R)
+  RightModuleMorphism (RingModule R) (RingModule R)
 := {
   group := {
     compute (x : R.G) := R.mul x a
@@ -286,6 +310,9 @@ theorem RingMorphism.map_inv
     apply K.right_mul_inverse
   )
 
+structure RightIdeal (R : Ring.{u}) [AssociativeRng R.toRng] where
+  content : RightModule.{v} R
+  inclusion : RightModuleMorphism content (RingModule R)
 
 
 end Algebra
