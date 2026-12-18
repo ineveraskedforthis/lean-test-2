@@ -1,7 +1,7 @@
 namespace Algebra
 
-structure RingRaw where
-  G : Type _
+structure RingRaw.{u} where
+  G : Type u
   add : G → G → G
   mul : G → G → G
   zero : G

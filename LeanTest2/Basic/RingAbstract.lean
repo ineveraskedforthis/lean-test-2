@@ -130,7 +130,162 @@ theorem Ring.trivial
   exact mul_zero_left R.toRng x
 
 structure Field extends Ring where
-  mul_inverse : G → G
+  assoc : AssociativeRng (toRng)
+  commute : CommutativeRng (toRng)
+  mul_inverse (g : G) (h : g ≠ zero) : G
+  left_mul_inverse (g : G) (h : g ≠ zero) : mul (mul_inverse g h) g = one
+  right_mul_inverse (g : G) (h : g ≠ zero) : mul g (mul_inverse g h) = one
+
+instance (F : Field) : AssociativeRng (F.toRng) := F.assoc
+instance (F : Field) : CommutativeRng (F.toRng) := F.commute
+
+structure RingMorphism (H : Ring.{u}) (K : Ring.{v}) where
+  compute : H.G → K.G
+  add_homo x y : compute (H.add x y) = K.add (compute x) (compute y)
+  mul_homo x y : compute (H.mul x y) = K.mul (compute x) (compute y)
+  one_homo : compute H.one = K.one
+
+class RingMorphismInjective (f : RingMorphism H K) where
+  cancel (x y : H.G) (h : f.compute x = f.compute y) : x = y
+
+theorem RingMorphism.map_zero
+  (f : RingMorphism H K)
+:
+  (f.compute H.zero = K.zero)
+:= by
+  apply (RngToAddGroup K.toRng).identity_unique_left _ (f.compute H.zero)
+  dsimp
+  rw [←f.add_homo, H.left_add_zero]
+
+
+theorem RingMorphism.map_ne_zero
+  (f : RingMorphism H K) [f_injective : RingMorphismInjective f]
+  (a : H.G) (h : a ≠ H.zero)
+:
+  (f.compute a ≠ K.zero)
+:= by
+  false_or_by_contra
+  apply h
+  apply f_injective.cancel
+  rw [RingMorphism.map_zero]
+  assumption
+
+structure RightModule.{u} (R : Ring.{v}) where
+  group : GroupAbstract.{u}
+  ab : Abelian group
+  action : group.G → R.G → group.G
+  assoc x y z : action (action x y) z = action x (R.mul y z)
+  left_linear x y z : action (group.op x y) z = group.op (action x z) (action y z)
+  right_linear x y z : action x (R.add y z) = group.op (action x y) (action x z)
+
+structure RingModuleMorphism
+  {R : Ring.{v}}
+  (M : RightModule.{u} R)
+  (N : RightModule.{u} R)
+where
+  group : GroupAbstractMorphism M.group N.group
+  action_homo x y : group.compute (M.action x y) = N.action (group.compute x) y
+
+abbrev RingModule (R : Ring) [assoc : AssociativeRng R.toRng] : RightModule R := {
+  group := RngToAddGroup R.toRng
+  ab := {
+    commute x y := R.add_commute x y
+  }
+  action x a := R.mul x a
+  assoc a b c := assoc.mul_assoc a b c
+  left_linear a b c := R.right_distribute a b c
+  right_linear a b c := R.left_distribute a b c
+}
+
+
+def Ring.right_mul_action
+  (R : Ring)
+  [assoc : AssociativeRng R.toRng]
+  [comm : CommutativeRng R.toRng]
+  (a : R.G)
+:
+  RingModuleMorphism (RingModule R) (RingModule R)
+:= {
+  group := {
+    compute (x : R.G) := R.mul x a
+    homo x y := by
+      exact R.right_distribute x y a
+  }
+  action_homo x y := by
+    dsimp
+    rw[assoc.mul_assoc, comm.mul_commute y a, ←assoc.mul_assoc]
+}
+
+theorem Ring.cancel_mul_right
+  (R : Ring)
+  [assoc : AssociativeRng R.toRng]
+  (a : R.G)
+  (b : R.G)
+  (hb : R.mul a b = R.one)
+  (x y : R.G)
+  (h : R.mul x a =  R.mul y a)
+:
+  x = y
+:= by
+  rw [← R.right_mul_one x, ← R.right_mul_one y]
+  rw [← hb, ← assoc.mul_assoc, ← assoc.mul_assoc]
+  rw [h]
+
+theorem Ring.cancel_mul_left
+  (R : Ring)
+  [assoc : AssociativeRng R.toRng]
+  (a : R.G)
+  (b : R.G)
+  (hb : R.mul b a = R.one)
+  (x y : R.G)
+  (h : R.mul a x =  R.mul a y)
+:
+  x = y
+:= by
+  rw [← R.left_mul_one x, ← R.left_mul_one y]
+  rw [← hb, assoc.mul_assoc, assoc.mul_assoc]
+  rw [h]
+
+theorem Ring.inverse_unique_left (R : Ring) [AssociativeRng R.toRng] (a : R.G) (b b' : R.G)
+  (hb_right : R.mul a b = R.one)
+  (hb_left : R.mul b a = R.one)
+  (hb'_left : R.mul b' a = R.one)
+:
+  (b = b')
+:= by
+  apply Ring.cancel_mul_right R a b hb_right _ _ (by
+    rw [hb_left]
+    rw [hb'_left]
+  )
+
+theorem Ring.inverse_unique_right (R : Ring) [AssociativeRng R.toRng] (a : R.G) (b b' : R.G)
+  (hb_right : R.mul a b = R.one)
+  (hb_left : R.mul b a = R.one)
+  (hb'_right : R.mul a b' = R.one)
+:
+  (b = b')
+:= by
+  apply Ring.cancel_mul_left R a b hb_left _ _ (by
+    rw [hb_right]
+    rw [hb'_right]
+  )
+
+theorem RingMorphism.map_inv
+  (H : Field.{u}) (K : Field.{v})
+  (f : RingMorphism H.toRing K.toRing)
+  [RingMorphismInjective f]
+  (g : H.G) (h : g ≠ H.zero)
+:
+  f.compute (H.mul_inverse g h) = K.mul_inverse (f.compute g) (RingMorphism.map_ne_zero f g h)
+:= by
+  apply Ring.inverse_unique_right K.toRing (f.compute g) _ _ (by
+    rw[←f.mul_homo, H.right_mul_inverse, f.one_homo]
+  ) (by
+    rw[←f.mul_homo, H.left_mul_inverse, f.one_homo]
+  ) (by
+    apply K.right_mul_inverse
+  )
+
 
 
 end Algebra

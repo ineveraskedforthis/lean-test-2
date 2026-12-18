@@ -1,7 +1,7 @@
 namespace Algebra
 
-structure GroupRaw where
-  G : Type _
+structure GroupRaw.{u} where
+  G : Type u
   op : G → G → G
   identity : G
   inverse : G → G
